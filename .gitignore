@@ -76,7 +76,7 @@ backend/temp-*.json
 frontend/temp-*.json
 
 # Monorepo
-package-lock.json
+!/package-lock.json
 /node_modules
 
 # Personal documentation (optional - uncomment if you don't want to track)

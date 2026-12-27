@@ -56,7 +56,7 @@ export function ActiveAlerts({ onRefresh }: { onRefresh?: () => void }) {
         const lowStockParts = stockResponse.data || []
 
         // Transform low stock parts into Alert format
-        lowStockAlerts = lowStockParts.map((part: unknown) => ({
+        lowStockAlerts = lowStockParts.map((part: { id: number; nombre: string; codigo: string; cantidad_stock: number; stock_minimo: number }) => ({
           id: `stock-${part.id}`,
           tipo_alerta: "Stock Bajo",
           mensaje: `${part.nombre} - Stock: ${part.cantidad_stock} (Mínimo: ${part.stock_minimo})`,
@@ -224,7 +224,7 @@ export function ActiveAlerts({ onRefresh }: { onRefresh?: () => void }) {
       <AlertDetailDialog
         open={detailDialogOpen}
         onOpenChange={setDetailDialogOpen}
-        alertId={selectedAlert?.id || null}
+        alertId={typeof selectedAlert?.id === "number" ? selectedAlert.id : null}
         onSuccess={handleAlertSuccess}
       />
     </Card>

@@ -1,4 +1,4 @@
-export const exportToCSV = (data: unknown[], filename: string) => {
+export const exportToCSV = <T extends object,>(data: T[], filename: string) => {
   if (data.length === 0) return
 
   const headers = Object.keys(data[0])
@@ -7,7 +7,7 @@ export const exportToCSV = (data: unknown[], filename: string) => {
     ...data.map((row) =>
       headers
         .map((header) => {
-          const value = row[header]
+          const value = row[header as keyof T]
           return typeof value === "string" && value.includes(",") ? `"${value}"` : value
         })
         .join(","),

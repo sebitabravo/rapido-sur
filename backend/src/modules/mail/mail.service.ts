@@ -9,7 +9,7 @@ import { RolUsuario } from "../../common/enums";
 
 @Injectable()
 export class MailService {
-  private resend: Resend;
+  private resend?: Resend;
   private readonly logger = new Logger(MailService.name);
 
   constructor(
@@ -91,6 +91,11 @@ export class MailService {
   private initializeResend() {
     const apiKey = this.configService.get<string>("RESEND_API_KEY");
     
+    if (!apiKey && this.configService.get("NODE_ENV") === "development") {
+      this.logger.warn("Correo desactivado en desarrollo. Falta RESEND_API_KEY.");
+      return;
+    }
+
     if (!apiKey) {
       this.logger.error("RESEND_API_KEY not configured");
       throw new Error("RESEND_API_KEY not configured in environment variables");
@@ -107,6 +112,7 @@ export class MailService {
    * @param html HTML content of the email
    */
   async sendMail(to: string, subject: string, html: string): Promise<void> {
+    if (!this.resend) throw new Error("RESEND_API_KEY not configured");
     try {
       const { data, error } = await this.resend.emails.send({
         from: this.configService.get<string>("MAIL_FROM") || 'Rápido Sur <onboarding@resend.dev>',

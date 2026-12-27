@@ -2,7 +2,11 @@ export interface User {
   id: number
   email: string
   rol: "Administrador" | "JefeMantenimiento" | "Mecanico"
-  nombreCompleto: string
+  nombre_completo: string
+  avatar?: string
+  notif_email?: boolean
+  notif_mantenimiento?: boolean
+  notif_reportes_semanales?: boolean
   activo?: boolean
 }
 
@@ -31,12 +35,26 @@ function migrateUser(oldUser: unknown): User {
     id: Number(source.id),
     email: String(source.email ?? ""),
     rol: (source.role || source.rol || "Mecanico") as User["rol"], // Map old 'role' to new 'rol'
-    nombreCompleto: String(source.nombreCompleto || source.nombre || source.nombre_completo || ""),
+    nombre_completo: String(source.nombreCompleto || source.nombre || source.nombre_completo || ""),
     activo: source.activo !== false,
   }
 }
 
+const AUTH_CHANGED = "rapido-sur:auth"
+
 export const authService = {
+  subscribe(listener: () => void) {
+    window.addEventListener(AUTH_CHANGED, listener)
+    const onStorage = (event: StorageEvent) => {
+      if (!event.key || event.key === USER_KEY || event.key === TOKEN_KEY) listener()
+    }
+    window.addEventListener("storage", onStorage)
+    return () => {
+      window.removeEventListener(AUTH_CHANGED, listener)
+      window.removeEventListener("storage", onStorage)
+    }
+  },
+
   // Initialize auth service - migrates old data and clears incompatible data
   init() {
     if (typeof window !== "undefined") {
@@ -67,9 +85,11 @@ export const authService = {
   // Save token and user to localStorage
   saveAuth(token: string, user: User) {
     if (typeof window !== "undefined") {
+      localStorage.removeItem("rapido-sur-storage")
       localStorage.setItem(TOKEN_KEY, token)
       localStorage.setItem(USER_KEY, JSON.stringify(user))
       localStorage.setItem(AUTH_VERSION_KEY, CURRENT_AUTH_VERSION)
+      window.dispatchEvent(new Event(AUTH_CHANGED))
     }
   },
 
@@ -103,6 +123,8 @@ export const authService = {
     if (typeof window !== "undefined") {
       localStorage.removeItem(TOKEN_KEY)
       localStorage.removeItem(USER_KEY)
+      localStorage.removeItem("rapido-sur-storage")
+      window.dispatchEvent(new Event(AUTH_CHANGED))
     }
   },
 

@@ -1,5 +1,6 @@
 "use client"
 
+import { apiMessage } from "@/lib/api-error"
 import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -95,7 +96,7 @@ export function AssignMechanicDialog({
       onOpenChange(false)
     } catch (error: unknown) {
       console.error("Error assigning mechanic:", error)
-      toast.error(error.response?.data?.message || "Error al asignar el mecánico")
+      toast.error(apiMessage(error) || "Error al asignar el mecánico")
     } finally {
       setLoading(false)
     }

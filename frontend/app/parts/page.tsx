@@ -1,5 +1,8 @@
 "use client"
 
+import { useAuth } from "@/hooks/use-auth"
+
+import { apiMessage } from "@/lib/api-error"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { authService } from "@/lib/auth"
@@ -46,7 +49,7 @@ export default function PartsPage() {
   const [selectedPart, setSelectedPart] = useState<Part | null>(null)
 
   // Check if user is a mechanic (read-only access to parts)
-  const user = authService.getUser()
+  const { user } = useAuth()
   const isMechanic = user?.rol === "Mecanico"
 
   const debouncedSearchTerm = useDebounce(searchTerm, 500)
@@ -62,7 +65,7 @@ export default function PartsPage() {
   const loadParts = async () => {
     try {
       setLoading(true)
-      const params: unknown = {}
+      const params: { search?: string } = {}
       if (debouncedSearchTerm) {
         params.search = debouncedSearchTerm
       }
@@ -113,7 +116,7 @@ export default function PartsPage() {
       setDeleteDialogOpen(false)
     } catch (error: unknown) {
       console.error("Error deleting part:", error)
-      const message = error?.response?.data?.message || "Error al eliminar el repuesto"
+      const message = apiMessage(error) || "Error al eliminar el repuesto"
       toast.error(message)
     }
   }

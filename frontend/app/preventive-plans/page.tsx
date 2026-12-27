@@ -25,6 +25,7 @@ interface PreventivePlan {
     marca: string
     modelo: string
   }
+  tipo_mantenimiento: string
   tipo_intervalo: "KM" | "Tiempo"
   intervalo: number
   descripcion: string

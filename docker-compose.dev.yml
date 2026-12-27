@@ -1,0 +1,19 @@
+name: rapido-sur-dev
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: $DB_USERNAME
+      POSTGRES_PASSWORD: $DB_PASSWORD
+      POSTGRES_DB: $DB_DATABASE
+    ports:
+      - "127.0.0.1:$DB_PORT:5432"
+    volumes:
+      - dev_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "$DB_USERNAME", "-d", "$DB_DATABASE"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+volumes:
+  dev_data:

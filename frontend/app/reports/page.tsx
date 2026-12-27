@@ -88,14 +88,14 @@ export default function ReportsPage() {
       })
 
       // Map backend snake_case to frontend camelCase
-      const mappedData = (response.data || []).map((item: unknown) => ({
+      const mappedData = (response.data || []).map((item: { vehiculo_id: number; patente: string; marca: string; modelo: string; total_ordenes: string; dias_inactividad: string; promedio_dias: string }) => ({
         vehiculoId: item.vehiculo_id,
         patente: item.patente,
         marca: item.marca,
         modelo: item.modelo,
         totalOrdenes: parseInt(item.total_ordenes),
-        diasInactividad: parseFloat(item.dias_inactividad || 0),
-        promedioDias: parseFloat(item.promedio_dias || 0)
+        diasInactividad: Number(item.dias_inactividad ?? 0),
+        promedioDias: Number(item.promedio_dias ?? 0)
       }))
 
       setUnavailabilityData(mappedData)
@@ -119,11 +119,11 @@ export default function ReportsPage() {
       const rawData = response.data?.costos_por_vehiculo || []
 
       // Map backend snake_case to frontend camelCase
-      const mappedData = rawData.map((item: unknown) => ({
+      const mappedData = rawData.map((item: { vehiculo_id: number; patente: string; total_ordenes: string; costo_total: string }) => ({
         vehiculoId: item.vehiculo_id,
         patente: item.patente,
         totalOrdenes: parseInt(item.total_ordenes),
-        costoTotal: parseFloat(item.costo_total || 0)
+        costoTotal: Number(item.costo_total ?? 0)
       }))
 
       setCostData(mappedData)

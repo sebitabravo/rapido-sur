@@ -59,7 +59,7 @@ export function ResponsiveTable({
               >
                 {columns.map((column) => (
                   <TableCell key={column.key} className={column.className}>
-                    {column.render ? column.render(row[column.key], row) : row[column.key]}
+                    {column.render ? column.render(row[column.key], row) : String(row[column.key] ?? "")}
                   </TableCell>
                 ))}
               </TableRow>
@@ -82,7 +82,7 @@ export function ResponsiveTable({
                   <div key={column.key} className="flex justify-between items-start gap-2">
                     <span className="text-sm text-muted-foreground font-medium">{column.label}:</span>
                     <span className="text-sm text-right">
-                      {column.render ? column.render(row[column.key], row) : row[column.key]}
+                      {column.render ? column.render(row[column.key], row) : String(row[column.key] ?? "")}
                     </span>
                   </div>
                 ))}

@@ -1,5 +1,7 @@
 "use client"
 
+import type { Task } from "@/components/task-dialog"
+import type { WorkOrder } from "@/lib/work-orders"
 import { useState, useEffect } from "react"
 import { api } from "@/lib/api"
 import { authService } from "@/lib/auth"
@@ -27,18 +29,18 @@ import { formatDate } from "@/lib/utils"
 interface WorkOrderDetailDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  workOrder: unknown
+  workOrder: WorkOrder | null
   onUpdate: () => void
 }
 
 export function WorkOrderDetailDialog({ open, onOpenChange, workOrder, onUpdate }: WorkOrderDetailDialogProps) {
   const [updating, setUpdating] = useState(false)
   const [newStatus, setNewStatus] = useState<string>("")
-  const [tasks, setTasks] = useState<any[]>([])
+  const [tasks, setTasks] = useState<Task[]>([])
   const [loadingTasks, setLoadingTasks] = useState(false)
   const [taskDialogOpen, setTaskDialogOpen] = useState(false)
   const [registerWorkDialogOpen, setRegisterWorkDialogOpen] = useState(false)
-  const [selectedTask, setSelectedTask] = useState<unknown>(null)
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null)
   const [mechanics, setMechanics] = useState<any[]>([])
   const [selectedMechanic, setSelectedMechanic] = useState<string>("")
   const [assigningMechanic, setAssigningMechanic] = useState(false)
@@ -170,7 +172,7 @@ export function WorkOrderDetailDialog({ open, onOpenChange, workOrder, onUpdate 
     setTaskDialogOpen(true)
   }
 
-  const handleEditTask = (task: unknown) => {
+  const handleEditTask = (task: Task) => {
     setSelectedTask(task)
     setTaskDialogOpen(true)
   }

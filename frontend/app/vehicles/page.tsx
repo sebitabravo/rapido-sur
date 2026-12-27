@@ -1,5 +1,7 @@
 "use client"
 
+import { useAuth } from "@/hooks/use-auth"
+
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { authService } from "@/lib/auth"
@@ -13,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SkeletonTable } from "@/components/ui/skeleton-table"
 import { Pagination } from "@/components/pagination"
 import { useDebounce } from "@/hooks/use-debounce"
-import { Plus, Search, Truck, ArrowLeft, Edit, ArrowUpDown } from "lucide-react"
+import { Plus, Search, Truck, ArrowLeft, Edit, ArrowUpDown, Trash2 } from "lucide-react"
 import { VehicleDialog } from "@/components/vehicle-dialog"
 import { DeleteConfirmDialog } from "@/components/delete-confirm-dialog"
 import { toast } from "sonner"
@@ -23,10 +25,10 @@ interface Vehicle {
   patente: string
   marca: string
   modelo: string
-  anio: number
+  anno: number
   tipo: string
   estado: string
-  kilometraje: number
+  kilometraje_actual: number
   ultimoMantenimiento?: string
 }
 
@@ -48,7 +50,8 @@ export default function VehiclesPage() {
   const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null)
   
   // Verificar si el usuario puede editar (Admin y JefeMantenimiento)
-  const canEdit = authService.hasAnyRole(["Administrador", "JefeMantenimiento"])
+  const { hasAnyRole } = useAuth()
+  const canEdit = hasAnyRole(["Administrador", "JefeMantenimiento"])
 
   const debouncedSearchTerm = useDebounce(searchTerm, 500)
 

@@ -1,5 +1,6 @@
 "use client"
 
+import { apiMessage } from "@/lib/api-error"
 import { useState, useEffect } from "react"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
@@ -14,7 +15,7 @@ import { toast } from "sonner"
 import { Loader2, Plus, Trash2 } from "lucide-react"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 
-interface Task {
+export interface Task {
   id: number
   descripcion: string
   fecha_vencimiento?: string
@@ -109,7 +110,7 @@ export function TaskDialog({ open, onOpenChange, task, workOrderId, onSave }: Ta
     try {
       const response = await api.partDetails.getByTask(task.id)
       const details = response.data || []
-      setPartUsages(details.map((d: unknown) => ({
+      setPartUsages(details.map((d: { repuesto: { id: number; nombre: string }; cantidad_usada: number; precio_unitario_momento: number }) => ({
         repuesto_id: d.repuesto.id,
         cantidad_usada: d.cantidad_usada,
         nombre: d.repuesto.nombre,
@@ -139,7 +140,7 @@ export function TaskDialog({ open, onOpenChange, task, workOrderId, onSave }: Ta
     setPartUsages(partUsages.filter((_, i) => i !== index))
   }
 
-  const handlePartChange = (index: number, field: keyof PartUsage, value: unknown) => {
+  const handlePartChange = (index: number, field: "repuesto_id" | "cantidad_usada", value: string) => {
     const updated = [...partUsages]
     
     // Convert to number if it's repuesto_id or cantidad_usada
@@ -176,7 +177,7 @@ export function TaskDialog({ open, onOpenChange, task, workOrderId, onSave }: Ta
     setConfirmOpen(false)
 
     try {
-      const data: unknown = {
+      const data: { descripcion: string; orden_trabajo_id?: number; fecha_vencimiento?: string; mecanico_asignado_id?: number } = {
         descripcion: formData.descripcion.trim(),
       }
 
@@ -221,7 +222,7 @@ export function TaskDialog({ open, onOpenChange, task, workOrderId, onSave }: Ta
               await api.partDetails.create(payload)
             } catch (error: unknown) {
               console.error("Error saving part detail:", error)
-              const message = error.response?.data?.message || `Error al guardar repuesto`
+              const message = apiMessage(error) || `Error al guardar repuesto`
               toast.error(message)
             }
           }
@@ -233,7 +234,7 @@ export function TaskDialog({ open, onOpenChange, task, workOrderId, onSave }: Ta
       }
     } catch (error: unknown) {
       console.error("Error saving task:", error)
-      const message = error.response?.data?.message || "Error al guardar la tarea"
+      const message = apiMessage(error) || "Error al guardar la tarea"
       toast.error(message)
     } finally {
       setLoading(false)
@@ -354,7 +355,7 @@ export function TaskDialog({ open, onOpenChange, task, workOrderId, onSave }: Ta
                               value={usage.cantidad_usada?.toString() || ""}
                               onChange={(e) => {
                                 const value = e.target.value.replace(/[^0-9]/g, "").slice(0, 4)
-                                handlePartChange(index, "cantidad_usada", value ? parseInt(value) : 1)
+                                handlePartChange(index, "cantidad_usada", value || "1")
                               }}
                             />
                           </TableCell>

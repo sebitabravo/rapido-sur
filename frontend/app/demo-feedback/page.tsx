@@ -5,6 +5,7 @@
  * Botones de demostración para mostrar funcionalidades en vivo
  */
 
+import { apiMessage } from "@/lib/api-error"
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -35,9 +36,9 @@ import { toast } from 'sonner'
 
 export default function DemoFeedbackPage() {
   const router = useRouter()
-  const [user, setUser] = useState<{ rol?: string } | null>(null)
+  const [user, setUser] = useState<{ rol?: string; email?: string } | null>(null)
   const [loading, setLoading] = useState<Record<string, boolean>>({})
-  const [alerts, setAlerts] = useState<unknown[]>([])
+  const [alerts, setAlerts] = useState<{ id: number; vehiculo?: { patente: string }; mensaje?: string; tipo_alerta: string; estado: string }[]>([])
   const [, setVehicles] = useState<unknown[]>([])
 
   useEffect(() => {
@@ -129,7 +130,7 @@ export default function DemoFeedbackPage() {
 
     } catch (error: unknown) {
       toast.error('Error al simular desgaste', {
-        description: error.response?.data?.message || error.message
+        description: apiMessage(error) || (error instanceof Error ? error.message : "Error inesperado")
       })
     } finally {
       setLoadingState('simulateWear', false)
@@ -188,7 +189,7 @@ export default function DemoFeedbackPage() {
 
     } catch (error: unknown) {
       toast.error('Error al crear OT', {
-        description: error.response?.data?.message || error.message
+        description: apiMessage(error) || (error instanceof Error ? error.message : "Error inesperado")
       })
     } finally {
       setLoadingState('autoCreateWO', false)
@@ -235,7 +236,7 @@ export default function DemoFeedbackPage() {
 
     } catch (error: unknown) {
       toast.error('Error al obtener datos', {
-        description: error.response?.data?.message || error.message
+        description: apiMessage(error) || (error instanceof Error ? error.message : "Error inesperado")
       })
     } finally {
       setLoadingState('fillCharts', false)
@@ -267,7 +268,7 @@ export default function DemoFeedbackPage() {
       }
     } catch (error: unknown) {
       toast.error('Error al enviar email', {
-        description: error.message
+        description: error instanceof Error ? error.message : "Error inesperado"
       })
     } finally {
       setLoadingState('sendEmail', false)
@@ -286,7 +287,7 @@ export default function DemoFeedbackPage() {
       await loadAlerts()
     } catch (error: unknown) {
       toast.error('Error al verificar alertas', {
-        description: error.response?.data?.message || error.message
+        description: apiMessage(error) || (error instanceof Error ? error.message : "Error inesperado")
       })
     } finally {
       setLoadingState('verifyAlerts', false)
@@ -303,7 +304,7 @@ export default function DemoFeedbackPage() {
       await loadAlerts()
     } catch (error: unknown) {
       toast.error('Error al crear alertas', {
-        description: error.response?.data?.message || error.message
+        description: apiMessage(error) || (error instanceof Error ? error.message : "Error inesperado")
       })
     } finally {
       setLoadingState('createTestAlerts', false)
@@ -318,7 +319,7 @@ export default function DemoFeedbackPage() {
       await loadAlerts()
     } catch (error: unknown) {
       toast.error('Error al descartar', {
-        description: error.response?.data?.message || error.message
+        description: apiMessage(error) || (error instanceof Error ? error.message : "Error inesperado")
       })
     } finally {
       setLoadingState(`dismiss-${alertId}`, false)
@@ -335,7 +336,7 @@ export default function DemoFeedbackPage() {
       await loadAlerts()
     } catch (error: unknown) {
       toast.error('Error al crear OT', {
-        description: error.response?.data?.message || error.message
+        description: apiMessage(error) || (error instanceof Error ? error.message : "Error inesperado")
       })
     } finally {
       setLoadingState(`createWO-${alertId}`, false)

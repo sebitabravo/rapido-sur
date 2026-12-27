@@ -1,5 +1,6 @@
 "use client"
 
+import { apiMessage, apiStatus } from "@/lib/api-error"
 import type React from "react"
 
 import { useState } from "react"
@@ -10,7 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { api } from "@/lib/api"
-import { authService, type AuthResponse } from "@/lib/auth"
+import { authService } from "@/lib/auth"
 import { Loader2, AlertCircle } from "lucide-react"
 
 export function LoginForm() {
@@ -27,23 +28,16 @@ export function LoginForm() {
 
     try {
       const response = await api.auth.login(email, password)
-      const authData = response.data
-
-      // Backend returns {access_token, user}, but our auth service expects {token, user}
-      const token = authData.access_token
-      const user = authData.user
-
-      // Save token and user data
-      authService.saveAuth(token, user)
+      const { access_token, user } = response.data
+      authService.saveAuth(access_token, user)
 
       // Redirect to dashboard
       router.push("/dashboard")
     } catch (err: unknown) {
-      console.error("[v0] Login error:", err)
-      if (err.response?.status === 401) {
+      if (apiStatus(err) === 401) {
         setError("Usuario o contraseña incorrectos")
-      } else if (err.response?.data?.message) {
-        setError(err.response.data.message)
+      } else if (apiMessage(err)) {
+        setError(apiMessage(err) || "No se pudo iniciar sesión")
       } else {
         setError("Error al iniciar sesión. Por favor, intente nuevamente.")
       }

@@ -1,5 +1,7 @@
 "use client"
 
+import { useAuth } from "@/hooks/use-auth"
+
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { authService } from "@/lib/auth"
@@ -20,29 +22,7 @@ import { WorkOrderDetailDialog } from "@/components/work-order-detail-dialog"
 import { toast } from "sonner"
 import { formatDate } from "@/lib/utils"
 
-interface WorkOrder {
-  id: number
-  vehiculo: {
-    id: number
-    patente: string
-    marca: string
-    modelo: string
-  }
-  tipo: string
-  estado: string
-  prioridad: string
-  fechaCreacion: string
-  fechaInicio?: string
-  fechaFinalizacion?: string
-  descripcion: string
-  observaciones?: string
-  costoEstimado?: number
-  costoReal?: number
-  mecanico?: {
-    id: number
-    nombre: string
-  }
-}
+import { normalizeOrder, type WorkOrder } from "@/lib/work-orders"
 
 export default function WorkOrdersPage() {
   const router = useRouter()
@@ -75,7 +55,7 @@ export default function WorkOrdersPage() {
   const loadWorkOrders = async () => {
     try {
       setLoading(true)
-      const params: unknown = {}
+      const params: { estado?: string; tipo?: string } = {}
 
       if (statusFilter !== "all") {
         params.estado = statusFilter
@@ -89,21 +69,7 @@ export default function WorkOrdersPage() {
       // Ensure orders is always an array
       let orders = Array.isArray(response.data) ? response.data : (response.data?.items || [])
 
-      // Map backend snake_case to frontend camelCase
-      orders = orders.map((order: unknown) => ({
-        ...order,
-        fechaCreacion: order.fecha_creacion || order.fechaCreacion,
-        fechaInicio: order.fecha_inicio || order.fechaInicio,
-        fechaCierre: order.fecha_cierre || order.fechaCierre,
-        fechaFinalizacion: order.fecha_cierre || order.fechaFinalizacion,
-        costoEstimado: order.costo_estimado || order.costoEstimado,
-        costoReal: order.costo_real || order.costoReal,
-        mecanico: order.mecanico ? {
-          id: order.mecanico.id,
-          nombre: order.mecanico.nombre_completo || order.mecanico.nombre,
-          email: order.mecanico.email,
-        } : null,
-      }))
+      orders = orders.map(normalizeOrder)
 
       // Filtrar órdenes para Mecánicos - solo las asignadas a ellos
       const currentUser = authService.getUser()
@@ -129,14 +95,9 @@ export default function WorkOrdersPage() {
 
       // Client-side sorting
       orders.sort((a: WorkOrder, b: WorkOrder) => {
-        const aVal: unknown = a[sortBy as keyof WorkOrder]
-        const bVal: unknown = b[sortBy as keyof WorkOrder]
-
-        if (sortOrder === "asc") {
-          return aVal > bVal ? 1 : -1
-        } else {
-          return aVal < bVal ? 1 : -1
-        }
+        const column = sortBy as keyof WorkOrder
+        const comparison = String(a[column] ?? "").localeCompare(String(b[column] ?? ""), "es", { numeric: true })
+        return sortOrder === "asc" ? comparison : -comparison
       })
 
       // Client-side pagination
@@ -224,7 +185,7 @@ export default function WorkOrdersPage() {
   const completedOrders = workOrders.filter((wo) => wo.estado === "Finalizada")
 
   // Check if user can create work orders (only Admin and Maintenance Manager)
-  const currentUser = authService.getUser()
+  const { user: currentUser } = useAuth()
   const canCreateOrder = currentUser?.rol === "Administrador" || currentUser?.rol === "JefeMantenimiento"
 
   return (

@@ -1,5 +1,6 @@
 "use client"
 
+import { apiMessage } from "@/lib/api-error"
 import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -60,7 +61,7 @@ type VehicleFormData = z.infer<typeof vehicleSchema>
 interface VehicleDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  vehicle?: unknown
+  vehicle?: { id: number; patente: string; marca: string; modelo: string; anno: number; kilometraje_actual: number } | null
   onSave: () => void
 }
 
@@ -149,17 +150,7 @@ export function VehicleDialog({ open, onOpenChange, vehicle, onSave }: VehicleDi
     } catch (error: unknown) {
       console.error("Error saving vehicle:", error)
 
-      let errorMessage = "Error al guardar el vehículo"
-      if (error.response?.data?.message) {
-        if (typeof error.response.data.message === "string") {
-          errorMessage = error.response.data.message
-        } else if (Array.isArray(error.response.data.message)) {
-          errorMessage = error.response.data.message.join(", ")
-        } else {
-          errorMessage = JSON.stringify(error.response.data.message)
-        }
-      }
-      toast.error(errorMessage)
+      toast.error(apiMessage(error) || "Error al guardar el vehículo")
     } finally {
       setLoading(false)
     }

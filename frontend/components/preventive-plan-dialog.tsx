@@ -1,5 +1,6 @@
 "use client"
 
+import { apiMessage } from "@/lib/api-error"
 import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -29,7 +30,7 @@ const preventivePlanSchema = z.object({
   descripcion: z.string().min(10, "La descripción debe tener al menos 10 caracteres"),
   proximo_kilometraje: z.number().min(0).optional(),
   proxima_fecha: z.string().optional(),
-  activo: z.boolean().default(true),
+  activo: z.boolean(),
 })
 
 type PreventivePlanFormData = z.infer<typeof preventivePlanSchema>
@@ -37,7 +38,7 @@ type PreventivePlanFormData = z.infer<typeof preventivePlanSchema>
 interface PreventivePlanDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  plan?: unknown
+  plan?: (Omit<PreventivePlanFormData, "vehiculo_id"> & { id: number; vehiculo: { id: number } }) | null
   vehicleId?: number
   onSave: () => void
 }
@@ -121,7 +122,7 @@ export function PreventivePlanDialog({
       setLoading(true)
 
       // Preparar payload según tipo_intervalo
-      const payload: unknown = {
+      const payload: PreventivePlanFormData = {
         vehiculo_id: data.vehiculo_id,
         tipo_mantenimiento: data.tipo_mantenimiento,
         tipo_intervalo: data.tipo_intervalo,
@@ -146,7 +147,7 @@ export function PreventivePlanDialog({
       onSave()
     } catch (error: unknown) {
       console.error("Error saving preventive plan:", error)
-      toast.error(error.response?.data?.message || "Error al guardar el plan preventivo")
+      toast.error(apiMessage(error) || "Error al guardar el plan preventivo")
     } finally {
       setLoading(false)
     }

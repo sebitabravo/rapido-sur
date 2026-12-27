@@ -1,5 +1,6 @@
 "use client"
 
+import { apiMessage } from "@/lib/api-error"
 import { useEffect, useState } from "react"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
@@ -84,7 +85,7 @@ export function AlertDetailDialog({ open, onOpenChange, alertId, onSuccess }: Al
       setAlert(response.data)
     } catch (error: unknown) {
       console.error("Error loading alert details:", error)
-      toast.error(error.response?.data?.message || "Error al cargar los detalles de la alerta")
+      toast.error(apiMessage(error) || "Error al cargar los detalles de la alerta")
       onOpenChange(false)
     } finally {
       setLoading(false)
@@ -105,7 +106,7 @@ export function AlertDetailDialog({ open, onOpenChange, alertId, onSuccess }: Al
       onOpenChange(false)
     } catch (error: unknown) {
       console.error("Error dismissing alert:", error)
-      toast.error(error.response?.data?.message || "Error al descartar la alerta")
+      toast.error(apiMessage(error) || "Error al descartar la alerta")
     } finally {
       setProcessing(false)
     }
@@ -128,7 +129,7 @@ export function AlertDetailDialog({ open, onOpenChange, alertId, onSuccess }: Al
       onOpenChange(false)
     } catch (error: unknown) {
       console.error("Error creating work order:", error)
-      toast.error(error.response?.data?.message || "Error al crear la orden de trabajo")
+      toast.error(apiMessage(error) || "Error al crear la orden de trabajo")
     } finally {
       setProcessing(false)
     }

@@ -1,5 +1,6 @@
+import { apiMessage, apiStatus } from "@/lib/api-error"
 import axios, { type AxiosError } from "axios"
-import { authService } from "./auth"
+import { authService, type AuthResponse } from "./auth"
 import { toast } from "sonner"
 
 // Resolve API URL safely for production deployments.
@@ -47,15 +48,16 @@ apiClient.interceptors.response.use(
     }
 
     // Handle HTTP errors
-    const status = error.response.status
-    const data = error.response.data as unknown
+    const status = apiStatus(error)
+    const message = apiMessage(error)
 
     switch (status) {
       case 400:
-        toast.error(data?.message || "Solicitud inválida. Verifique los datos ingresados.")
+        toast.error(message || "Solicitud inválida. Verifique los datos ingresados.")
         break
       case 401:
-        // Token expired or invalid
+        // El formulario muestra el rechazo sin perder el correo ingresado.
+        if (error.config?.url === "/auth/login") break
         authService.clearAuth()
         toast.error("Sesión expirada. Por favor, inicie sesión nuevamente.")
         if (typeof window !== "undefined") {
@@ -66,13 +68,13 @@ apiClient.interceptors.response.use(
         toast.error("No tiene permisos para realizar esta acción.")
         break
       case 404:
-        toast.error(data?.message || "Recurso no encontrado.")
+        toast.error(message || "Recurso no encontrado.")
         break
       case 409:
-        toast.error(data?.message || "Conflicto. El recurso ya existe.")
+        toast.error(message || "Conflicto. El recurso ya existe.")
         break
       case 422:
-        toast.error(data?.message || "Error de validación. Verifique los datos ingresados.")
+        toast.error(message || "Error de validación. Verifique los datos ingresados.")
         break
       case 500:
         toast.error("Error interno del servidor. Por favor, intente más tarde.")
@@ -81,7 +83,7 @@ apiClient.interceptors.response.use(
         toast.error("Servicio no disponible. Por favor, intente más tarde.")
         break
       default:
-        toast.error(data?.message || "Ha ocurrido un error inesperado.")
+        toast.error(message || "Ha ocurrido un error inesperado.")
     }
 
     return Promise.reject(error)
@@ -92,7 +94,7 @@ apiClient.interceptors.response.use(
 export const api = {
   // Authentication
   auth: {
-    login: (email: string, password: string) => apiClient.post("/auth/login", { email, password }),
+    login: (email: string, password: string) => apiClient.post<AuthResponse>("/auth/login", { email, password }),
     register: (data: { username: string; email: string; password: string; nombre: string }) =>
       apiClient.post("/auth/register", data),
   },
@@ -152,7 +154,7 @@ export const api = {
 
   // Alerts
   alerts: {
-    getAll: () => apiClient.get("/alertas"),
+    getAll: (params?: Record<string, unknown>) => apiClient.get("/alertas", { params }),
     getOne: (id: number) => apiClient.get(`/alertas/${id}`),
     getPendientes: () => apiClient.get("/alertas/pendientes"),
     getByVehiculo: (vehiculoId: number) => apiClient.get(`/alertas/vehiculo/${vehiculoId}`),

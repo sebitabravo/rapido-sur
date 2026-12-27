@@ -1,5 +1,6 @@
 "use client"
 
+import { apiStatus } from "@/lib/api-error"
 import { useEffect, useState } from "react"
 import { useRouter, useParams } from "next/navigation"
 import { authService } from "@/lib/auth"
@@ -50,7 +51,7 @@ interface Alert {
 interface PreventivePlan {
   id: number
   tipo_mantenimiento: string
-  tipo_intervalo: string
+  tipo_intervalo: "KM" | "Tiempo"
   intervalo: number
   descripcion: string
   proximo_kilometraje?: number
@@ -96,7 +97,7 @@ export default function VehicleDetailPage() {
       setWorkOrders(ordersRes.data || [])
 
       const allAlerts = alertsRes.data || []
-      const vehicleAlerts = allAlerts.filter((alert: unknown) => alert.vehiculo?.id === Number(vehicleId))
+      const vehicleAlerts = allAlerts.filter((alert: { vehiculo?: { id: number } }) => alert.vehiculo?.id === Number(vehicleId))
       setAlerts(vehicleAlerts)
 
       // Load preventive plan for this vehicle
@@ -115,7 +116,7 @@ export default function VehicleDetailPage() {
       setPreventivePlan(response.data)
     } catch (error: unknown) {
       // It's normal for a vehicle to not have a plan yet
-      if (error.response?.status !== 404) {
+      if (apiStatus(error) !== 404) {
         console.error("[v0] Error loading preventive plan:", error)
       }
       setPreventivePlan(null)
