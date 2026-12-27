@@ -1,5 +1,7 @@
 "use client"
 
+import { useAuth } from "@/hooks/use-auth"
+
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { authService } from "@/lib/auth"
@@ -28,7 +30,7 @@ interface User {
 
 export default function UsersPage() {
   const router = useRouter()
-  const currentUser = authService.getUser()
+  const { user: currentUser } = useAuth()
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
@@ -37,7 +39,7 @@ export default function UsersPage() {
   const [pageSize, setPageSize] = useState(10)
   const [totalPages, setTotalPages] = useState(0)
   const [totalItems, setTotalItems] = useState(0)
-  const [sortBy, setSortBy] = useState<string>("nombre")
+  const [sortBy, setSortBy] = useState<keyof User>("nombre_completo")
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc")
   const [dialogOpen, setDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
@@ -96,9 +98,9 @@ export default function UsersPage() {
 
       // Apply client-side sorting
       allUsers.sort((a, b) => {
-        const aVal = a[sortBy as keyof User] || ''
-        const bVal = b[sortBy as keyof User] || ''
-        const comparison = String(aVal).localeCompare(String(bVal))
+        const aVal = a[sortBy] ?? ''
+        const bVal = b[sortBy] ?? ''
+        const comparison = String(aVal).localeCompare(String(bVal), "es", { numeric: true })
         return sortOrder === 'asc' ? comparison : -comparison
       })
 
@@ -170,7 +172,7 @@ export default function UsersPage() {
     setDialogOpen(false)
   }
 
-  const handleSort = (column: string) => {
+  const handleSort = (column: keyof User) => {
     if (sortBy === column) {
       setSortOrder(sortOrder === "asc" ? "desc" : "asc")
     } else {
@@ -326,14 +328,14 @@ export default function UsersPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>
-                        <Button variant="ghost" size="sm" className="-ml-3 h-8" onClick={() => handleSort("nombre")}>
+                        <Button variant="ghost" size="sm" className="-ml-3 h-8" onClick={() => handleSort("nombre_completo")}>
                           Nombre
                           <ArrowUpDown className="ml-2 h-4 w-4" />
                         </Button>
                       </TableHead>
                       <TableHead>
-                        <Button variant="ghost" size="sm" className="-ml-3 h-8" onClick={() => handleSort("username")}>
-                          Usuario
+                        <Button variant="ghost" size="sm" className="-ml-3 h-8" onClick={() => handleSort("id")}>
+                          ID
                           <ArrowUpDown className="ml-2 h-4 w-4" />
                         </Button>
                       </TableHead>
@@ -361,7 +363,7 @@ export default function UsersPage() {
                             )}
                           </div>
                         </TableCell>
-                        <TableCell>{user.username}</TableCell>
+                        <TableCell>{user.id}</TableCell>
                         <TableCell>{user.email}</TableCell>
                         <TableCell>{getRoleBadge(user.rol)}</TableCell>
                         <TableCell>

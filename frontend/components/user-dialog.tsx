@@ -1,5 +1,6 @@
 "use client"
 
+import { apiMessage } from "@/lib/api-error"
 import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -61,8 +62,7 @@ const editUserSchema = z.object({
     .refine(
       (val) => val === "" || /[@$!%*?&#]/.test(val),
       "Debe contener al menos un carácter especial (@$!%*?&#)"
-    )
-    .optional(),
+    ),
   rol: z.enum(["Administrador", "JefeMantenimiento", "Mecanico"]),
 })
 
@@ -71,7 +71,7 @@ type UserFormData = z.infer<typeof createUserSchema>
 interface UserDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  user?: unknown
+  user?: Omit<UserFormData, "password"> & { id: number } | null
   onSave: () => void
 }
 
@@ -142,41 +142,7 @@ export function UserDialog({ open, onOpenChange, user, onSave }: UserDialogProps
     } catch (error: unknown) {
       console.error("Error saving user:", error)
 
-      // Handle validation errors from backend
-      if (error.response?.data) {
-        const errorData = error.response.data
-
-        // If it's an array of validation errors (from class-validator)
-        if (Array.isArray(errorData)) {
-          const messages = errorData
-            .map((err: unknown) => {
-              if (err.constraints) {
-                return Object.values(err.constraints).join(", ")
-              }
-              return null
-            })
-            .filter(Boolean)
-
-          if (messages.length > 0) {
-            toast.error(messages.join(". "))
-          } else {
-            toast.error("Error de validación en los datos")
-          }
-        }
-        // If it has a message property
-        else if (errorData.message) {
-          const message = Array.isArray(errorData.message)
-            ? errorData.message.join(". ")
-            : errorData.message
-          toast.error(message)
-        }
-        // Generic error
-        else {
-          toast.error("Error al guardar el usuario")
-        }
-      } else {
-        toast.error("Error al guardar el usuario")
-      }
+      toast.error(apiMessage(error) || "Error al guardar el usuario")
     } finally {
       setLoading(false)
     }
@@ -223,7 +189,7 @@ export function UserDialog({ open, onOpenChange, user, onSave }: UserDialogProps
 
             <div className="space-y-2">
               <Label htmlFor="rol">Rol *</Label>
-              <Select value={rol} onValueChange={(value) => setValue("rol", value as unknown)} disabled={loading}>
+              <Select value={rol} onValueChange={(value) => setValue("rol", value as UserFormData["rol"])} disabled={loading}>
                 <SelectTrigger id="rol" className="w-full">
                   <SelectValue />
                 </SelectTrigger>

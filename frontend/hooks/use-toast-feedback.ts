@@ -90,11 +90,12 @@ export function useToastFeedback() {
     successMessage: string,
     errorMessage?: string
   ): Promise<T> => {
-    return toast.promise(promise, {
+    toast.promise(promise, {
       loading: loadingMessage,
       success: successMessage,
       error: errorMessage || 'Ocurrió un error inesperado',
     })
+    return promise
   }
 
   /**

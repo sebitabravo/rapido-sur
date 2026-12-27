@@ -1,5 +1,7 @@
 "use client"
 
+import type { WorkOrder } from "@/lib/work-orders"
+import { apiMessage } from "@/lib/api-error"
 import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -35,7 +37,7 @@ type WorkOrderFormData = z.infer<typeof workOrderSchema>
 interface WorkOrderDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  workOrder?: unknown
+  workOrder?: WorkOrder | null
   onSave: () => void
 }
 
@@ -78,8 +80,8 @@ export function WorkOrderDialog({ open, onOpenChange, workOrder, onSave }: WorkO
     if (workOrder) {
       reset({
         vehiculo_id: workOrder.vehiculo.id,
-        tipo: workOrder.tipo,
-        prioridad: workOrder.prioridad || "MEDIA",
+        tipo: workOrderSchema.shape.tipo.parse(workOrder.tipo),
+        prioridad: workOrderSchema.shape.prioridad.parse(workOrder.prioridad || "MEDIA"),
         descripcion: workOrder.descripcion,
         costo_estimado: workOrder.costoEstimado || undefined,
       })
@@ -115,7 +117,7 @@ export function WorkOrderDialog({ open, onOpenChange, workOrder, onSave }: WorkO
       setLoading(true)
       setConfirmOpen(false)
 
-      const payload: unknown = {
+      const payload: typeof pendingData = {
         vehiculo_id: pendingData.vehiculo_id,
         tipo: pendingData.tipo,
         prioridad: pendingData.prioridad,
@@ -138,7 +140,7 @@ export function WorkOrderDialog({ open, onOpenChange, workOrder, onSave }: WorkO
       setPendingData(null)
     } catch (error: unknown) {
       console.error("Error saving work order:", error)
-      toast.error(error.response?.data?.message || "Error al guardar la orden de trabajo")
+      toast.error(apiMessage(error) || "Error al guardar la orden de trabajo")
     } finally {
       setLoading(false)
     }
@@ -179,7 +181,7 @@ export function WorkOrderDialog({ open, onOpenChange, workOrder, onSave }: WorkO
 
             <div className="space-y-2">
               <Label htmlFor="tipo">Tipo *</Label>
-              <Select value={tipo} onValueChange={(value) => setValue("tipo", value as unknown)} disabled={loading}>
+              <Select value={tipo} onValueChange={(value) => setValue("tipo", value as typeof tipo)} disabled={loading}>
                 <SelectTrigger id="tipo" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
@@ -193,7 +195,7 @@ export function WorkOrderDialog({ open, onOpenChange, workOrder, onSave }: WorkO
 
             <div className="space-y-2">
               <Label htmlFor="prioridad">Prioridad</Label>
-              <Select value={prioridad} onValueChange={(value) => setValue("prioridad", value as unknown)} disabled={loading}>
+              <Select value={prioridad} onValueChange={(value) => setValue("prioridad", value as typeof prioridad)} disabled={loading}>
                 <SelectTrigger id="prioridad" className="w-full">
                   <SelectValue />
                 </SelectTrigger>

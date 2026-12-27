@@ -1,3 +1,5 @@
+import { EventsGateway } from "../websockets/events.gateway";
+import { MailService } from "../mail/mail.service";
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
 import { ConfigService } from "@nestjs/config";
@@ -33,8 +35,31 @@ describe("WorkOrdersService", () => {
   let repuestoRepo: Repository<Repuesto>;
   let tareaRepo: Repository<Tarea>;
 
+  // Las transacciones deben usar los mismos registros que las demás consultas.
+  const transaction = jest.fn(async (run) => run({
+    findOne: (model, options) => {
+      if (model === OrdenTrabajo) return mockOtRepo.findOne(options);
+      if (model === Repuesto) return mockRepuestoRepo.findOne(options);
+      if (model === Tarea) return mockTareaRepo.findOne(options);
+      throw new Error("Unexpected entity in findOne");
+    },
+    create: (model, data) => {
+      if (model !== DetalleRepuesto) throw new Error("Unexpected entity in create");
+      return mockDetalleRepo.create(data);
+    },
+    save: (model, data) => {
+      if (model === OrdenTrabajo) return mockOtRepo.save(data);
+      if (model === Repuesto) return mockRepuestoRepo.save(data);
+      if (model === DetalleRepuesto) return mockDetalleRepo.save(data);
+      if (model === Vehiculo) return mockVehiculoRepo.save(data);
+      if (model === PlanPreventivo) return mockPlanRepo.save(data);
+      throw new Error("Unexpected entity in save");
+    },
+  }));
+
   // Mock repositories
   const mockOtRepo = {
+    manager: { transaction },
     create: jest.fn(),
     save: jest.fn(),
     findOne: jest.fn(),
@@ -55,6 +80,7 @@ describe("WorkOrdersService", () => {
   };
 
   const mockDetalleRepo = {
+    manager: { transaction },
     create: jest.fn(),
     save: jest.fn(),
   };
@@ -75,6 +101,22 @@ describe("WorkOrdersService", () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        {
+          provide: MailService,
+          useValue: {
+            sendWorkOrderCreated: jest.fn().mockResolvedValue(true),
+            sendWorkOrderUpdated: jest.fn().mockResolvedValue(true),
+            sendWorkOrderCompleted: jest.fn().mockResolvedValue(true),
+          },
+        },
+        {
+          provide: EventsGateway,
+          useValue: {
+            emitWorkOrderCreated: jest.fn(),
+            emitWorkOrderStatusChanged: jest.fn(),
+            emitWorkOrderCompleted: jest.fn(),
+          },
+        },
         WorkOrdersService,
         {
           provide: getRepositoryToken(OrdenTrabajo),
@@ -688,6 +730,7 @@ describe("WorkOrdersService", () => {
           "vehiculo",
           "mecanico",
           "tareas",
+          "tareas.mecanico_asignado",
           "tareas.detalles_repuestos",
           "tareas.detalles_repuestos.repuesto",
         ],

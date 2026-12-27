@@ -132,7 +132,7 @@ export function useWebSocket(options: WebSocketHookOptions = {}): WebSocketHook 
  * Hook to subscribe to specific WebSocket channels
  */
 export function useWebSocketSubscriptions(userId?: number) {
-  const { socket, connected, subscribe, unsubscribe } = useWebSocket();
+  const { socket, connected, subscribe, unsubscribe } = useWebSocket({ autoConnect: !!userId });
 
   useEffect(() => {
     if (!socket || !connected) return;

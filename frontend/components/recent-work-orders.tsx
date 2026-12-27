@@ -8,19 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatDate } from "@/lib/utils"
 
-interface WorkOrder {
-  id: number
-  vehiculo: {
-    patente: string
-    marca: string
-    modelo: string
-  }
-  tipo: string
-  estado: string
-  prioridad: string
-  fechaCreacion: string
-  descripcion: string
-}
+import { normalizeOrder, type WorkOrder } from "@/lib/work-orders"
 
 export function RecentWorkOrders() {
   const [workOrders, setWorkOrders] = useState<WorkOrder[]>([])
@@ -35,21 +23,7 @@ export function RecentWorkOrders() {
       const response = await api.workOrders.getAll()
       let allOrders = response.data.items || response.data || []
 
-      // Map backend snake_case to frontend camelCase
-      allOrders = allOrders.map((order: unknown) => ({
-        ...order,
-        fechaCreacion: order.fecha_creacion || order.fechaCreacion,
-        fechaInicio: order.fecha_inicio || order.fechaInicio,
-        fechaCierre: order.fecha_cierre || order.fechaCierre,
-        fechaFinalizacion: order.fecha_cierre || order.fechaFinalizacion,
-        costoEstimado: order.costo_estimado || order.costoEstimado,
-        costoReal: order.costo_real || order.costoReal,
-        mecanico: order.mecanico ? {
-          id: order.mecanico.id,
-          nombre: order.mecanico.nombre_completo || order.mecanico.nombre,
-          email: order.mecanico.email,
-        } : null,
-      }))
+      allOrders = allOrders.map(normalizeOrder)
 
       setWorkOrders(allOrders.slice(0, 20))
     } catch (error) {

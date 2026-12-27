@@ -18,14 +18,6 @@ const nextConfig = {
     unoptimized: true,
   },
 
-  // ESLint and TypeScript configurations
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-
   // Security headers
   async headers() {
     return [

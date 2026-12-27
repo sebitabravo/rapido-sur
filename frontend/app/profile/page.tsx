@@ -1,5 +1,7 @@
 "use client"
 
+import { useAuth } from "@/hooks/use-auth"
+
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { authService } from "@/lib/auth"
@@ -18,7 +20,7 @@ import { AvatarSelector } from "@/components/avatar-selector"
 
 export default function ProfilePage() {
   const router = useRouter()
-  const [user, setUser] = useState(authService.getUser())
+  const { user } = useAuth()
   const [loading, setLoading] = useState(false)
 
   const [passwordForm, setPasswordForm] = useState({
@@ -110,6 +112,7 @@ export default function ProfilePage() {
   }
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
+    if (!user) return
     e.preventDefault()
 
     if (!profileForm.nombre_completo || !profileForm.email) {
@@ -125,9 +128,8 @@ export default function ProfilePage() {
         email: profileForm.email
       })
 
-      const updatedUser = { ...user, nombre: profileForm.nombre_completo, email: profileForm.email }
+      const updatedUser = { ...user, nombre_completo: profileForm.nombre_completo, email: profileForm.email }
       authService.saveAuth(authService.getToken() || "", updatedUser)
-      setUser(updatedUser)
 
       toast.success("Perfil actualizado exitosamente")
     } catch (error: unknown) {
@@ -139,6 +141,7 @@ export default function ProfilePage() {
   }
 
   const handleSavePreferences = async () => {
+    if (!user) return
     setLoading(true)
     try {
       await api.users.update(user?.id || 0, {
@@ -155,7 +158,6 @@ export default function ProfilePage() {
         notif_reportes_semanales: preferences.weeklyReports
       }
       authService.saveAuth(authService.getToken() || "", updatedUser)
-      setUser(updatedUser)
       
       toast.success("Preferencias guardadas exitosamente")
     } catch (error: unknown) {
@@ -167,12 +169,12 @@ export default function ProfilePage() {
   }
 
   const handleAvatarChange = async (avatarId: string) => {
+    if (!user) return
     setLoading(true)
     try {
       await api.users.update(user?.id || 0, { avatar: avatarId })
       const updatedUser = { ...user, avatar: avatarId }
       authService.saveAuth(authService.getToken() || "", updatedUser)
-      setUser(updatedUser)
       toast.success("Avatar actualizado exitosamente")
     } catch (error: unknown) {
       console.error("Error updating avatar:", error)

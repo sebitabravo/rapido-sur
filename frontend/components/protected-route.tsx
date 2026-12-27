@@ -8,7 +8,7 @@ import { authService, type User } from "@/lib/auth"
 
 interface ProtectedRouteProps {
   children: React.ReactNode
-  allowedRoles?: User["role"][]
+  allowedRoles?: User["rol"][]
 }
 
 export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {

@@ -1,5 +1,6 @@
 "use client"
 
+import { apiMessage } from "@/lib/api-error"
 import { useState, useEffect } from "react"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
@@ -154,7 +155,7 @@ export function PartDialog({ open, onOpenChange, part, onSave }: PartDialogProps
       onSave()
     } catch (error: unknown) {
       console.error("Error saving part:", error)
-      const message = error.response?.data?.message || "Error al guardar el repuesto"
+      const message = apiMessage(error) || "Error al guardar el repuesto"
       toast.error(message)
     } finally {
       setLoading(false)

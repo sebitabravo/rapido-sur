@@ -1,3 +1,4 @@
+import { ReportHistory } from "./entities/report-history.entity";
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
 import { ConfigService } from "@nestjs/config";
@@ -34,6 +35,7 @@ describe("ReportsService", () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: getRepositoryToken(ReportHistory), useValue: { create: jest.fn(), save: jest.fn(), find: jest.fn(), delete: jest.fn() } },
         ReportsService,
         {
           provide: getRepositoryToken(OrdenTrabajo),
@@ -231,6 +233,7 @@ describe("ReportsService", () => {
         where: jest.fn().mockReturnThis(),
         andWhere: jest.fn().mockReturnThis(),
         groupBy: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
         getRawMany: jest.fn().mockResolvedValue([]),
       };
 

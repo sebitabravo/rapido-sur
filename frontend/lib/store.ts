@@ -1,13 +1,7 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
-interface User {
-  id: number
-  username: string
-  email: string
-  role: "Administrador" | "JefeMantenimiento" | "Mecanico"
-  nombre: string
-}
+import type { User } from "./auth"
 
 interface AuthState {
   token: string | null
@@ -15,8 +9,8 @@ interface AuthState {
   isAuthenticated: boolean
   setAuth: (token: string, user: User) => void
   clearAuth: () => void
-  hasRole: (role: User["role"]) => boolean
-  hasAnyRole: (roles: User["role"][]) => boolean
+  hasRole: (role: User["rol"]) => boolean
+  hasAnyRole: (roles: User["rol"][]) => boolean
 }
 
 interface NotificationState {
@@ -43,12 +37,12 @@ export const useStore = create<AppState>()(
         set({ token: null, user: null, isAuthenticated: false })
       },
 
-      hasRole: (role: User["role"]) => {
+      hasRole: (role: User["rol"]) => {
         const { user } = get()
         return user?.rol === role
       },
 
-      hasAnyRole: (roles: User["role"][]) => {
+      hasAnyRole: (roles: User["rol"][]) => {
         const { user } = get()
         return user ? roles.includes(user.rol) : false
       },

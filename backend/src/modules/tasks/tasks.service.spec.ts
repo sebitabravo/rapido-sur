@@ -72,6 +72,21 @@ describe("TasksService", () => {
   });
 
   describe("create", () => {
+    const supervisor = { id: 8, rol: RolUsuario.JefeMantenimiento } as Usuario;
+
+    it("rejects a mechanic assigned to a different order before saving", async () => {
+      mockOtRepo.findOne.mockResolvedValue({
+        id: 1,
+        estado: EstadoOrdenTrabajo.EnProgreso,
+        mecanico: { id: 9 },
+      });
+      await expect(service.create(
+        { descripcion: "Control", orden_trabajo_id: 1 },
+        { id: 2, rol: RolUsuario.Mecanico } as Usuario,
+      )).rejects.toThrow(ForbiddenException);
+      expect(mockTareaRepo.save).not.toHaveBeenCalled();
+    });
+
     it("should create a new task", async () => {
       const createDto: CreateTareaDto = {
         descripcion: "Cambiar aceite",
@@ -100,7 +115,7 @@ describe("TasksService", () => {
       mockTareaRepo.create.mockReturnValue(mockTarea);
       mockTareaRepo.save.mockResolvedValue(mockTarea);
 
-      const result = await service.create(createDto);
+      const result = await service.create(createDto, supervisor);
 
       expect(result).toBeDefined();
       expect(mockTareaRepo.create).toHaveBeenCalledWith(
@@ -119,10 +134,10 @@ describe("TasksService", () => {
 
       mockOtRepo.findOne.mockResolvedValue(null);
 
-      await expect(service.create(createDto)).rejects.toThrow(
+      await expect(service.create(createDto, supervisor)).rejects.toThrow(
         NotFoundException,
       );
-      await expect(service.create(createDto)).rejects.toThrow(
+      await expect(service.create(createDto, supervisor)).rejects.toThrow(
         "Orden de trabajo no encontrada",
       );
     });
@@ -140,10 +155,10 @@ describe("TasksService", () => {
 
       mockOtRepo.findOne.mockResolvedValue(mockOt);
 
-      await expect(service.create(createDto)).rejects.toThrow(
+      await expect(service.create(createDto, supervisor)).rejects.toThrow(
         BadRequestException,
       );
-      await expect(service.create(createDto)).rejects.toThrow(
+      await expect(service.create(createDto, supervisor)).rejects.toThrow(
         /No se pueden agregar tareas a una orden finalizada/,
       );
     });
@@ -163,10 +178,10 @@ describe("TasksService", () => {
       mockOtRepo.findOne.mockResolvedValue(mockOt);
       mockUsuarioRepo.findOne.mockResolvedValue(null);
 
-      await expect(service.create(createDto)).rejects.toThrow(
+      await expect(service.create(createDto, supervisor)).rejects.toThrow(
         NotFoundException,
       );
-      await expect(service.create(createDto)).rejects.toThrow(
+      await expect(service.create(createDto, supervisor)).rejects.toThrow(
         "Mecánico no encontrado",
       );
     });
@@ -191,10 +206,10 @@ describe("TasksService", () => {
       mockOtRepo.findOne.mockResolvedValue(mockOt);
       mockUsuarioRepo.findOne.mockResolvedValue(mockAdmin);
 
-      await expect(service.create(createDto)).rejects.toThrow(
+      await expect(service.create(createDto, supervisor)).rejects.toThrow(
         BadRequestException,
       );
-      await expect(service.create(createDto)).rejects.toThrow(
+      await expect(service.create(createDto, supervisor)).rejects.toThrow(
         /El usuario debe ser mecánico o jefe de mantenimiento/,
       );
     });
@@ -221,7 +236,7 @@ describe("TasksService", () => {
       mockTareaRepo.create.mockReturnValue({} as Tarea);
       mockTareaRepo.save.mockResolvedValue({} as Tarea);
 
-      await expect(service.create(createDto)).resolves.not.toThrow();
+      await expect(service.create(createDto, supervisor)).resolves.not.toThrow();
     });
   });
 

@@ -1,5 +1,6 @@
 "use client"
 
+import { apiMessage } from "@/lib/api-error"
 import { useState, useEffect } from "react"
 import { useForm, useFieldArray } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -84,7 +85,7 @@ export function RegisterWorkDialog({
 
   const loadParts = async () => {
     try {
-      const response = await api.parts.getAll({ page: 1, limit: 1000 })
+      const response = await api.parts.getAll()
       const partsData = Array.isArray(response.data) ? response.data : (response.data?.items || [])
       setParts(partsData)
     } catch (error) {
@@ -108,7 +109,7 @@ export function RegisterWorkDialog({
       onOpenChange(false)
     } catch (error: unknown) {
       console.error("Error registering work:", error)
-      toast.error(error.response?.data?.message || "Error al registrar el trabajo")
+      toast.error(apiMessage(error) || "Error al registrar el trabajo")
     } finally {
       setLoading(false)
     }

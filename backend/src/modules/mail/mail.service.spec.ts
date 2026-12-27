@@ -1,17 +1,14 @@
+import { Logger } from "@nestjs/common";
+import { getRepositoryToken } from "@nestjs/typeorm";
+import { Usuario } from "../users/entities/usuario.entity";
 import { Test, TestingModule } from "@nestjs/testing";
 import { ConfigService } from "@nestjs/config";
 import { MailService } from "./mail.service";
 
-// Mock nodemailer at module level
 const mockSendMail = jest.fn();
-const mockVerify = jest.fn();
-const mockCreateTransport = jest.fn(() => ({
-  sendMail: mockSendMail,
-  verify: mockVerify,
-}));
 
-jest.mock("nodemailer", () => ({
-  createTransport: (...args) => mockCreateTransport(...args),
+jest.mock("resend", () => ({
+  Resend: jest.fn().mockImplementation(() => ({ emails: { send: mockSendMail } })),
 }));
 
 describe("MailService", () => {
@@ -20,11 +17,7 @@ describe("MailService", () => {
   const mockConfigService = {
     get: jest.fn((key: string) => {
       const config = {
-        MAIL_HOST: "smtp.gmail.com",
-        MAIL_PORT: 587,
-        MAIL_SECURE: false,
-        MAIL_USER: "test@rapidosur.cl",
-        MAIL_PASSWORD: "password",
+        RESEND_API_KEY: "re_test_only",
         MAIL_FROM: "noreply@rapidosur.cl",
         MAINTENANCE_MANAGER_EMAIL: "jefe@rapidosur.cl",
       };
@@ -34,10 +27,11 @@ describe("MailService", () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
-    mockVerify.mockImplementation((callback) => callback(null));
+    mockSendMail.mockReset();
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: getRepositoryToken(Usuario), useValue: { findOne: jest.fn().mockResolvedValue(null), find: jest.fn().mockResolvedValue([]) } },
         MailService,
         {
           provide: ConfigService,
@@ -53,9 +47,21 @@ describe("MailService", () => {
     expect(service).toBeDefined();
   });
 
+  it("allows local development without claiming mail delivery", async () => {
+    const config = { get: (key: string) => key === "NODE_ENV" ? "development" : undefined };
+    const local = new MailService(config as ConfigService, service["usuarioRepository"]);
+    await expect(local.sendMail("dev@example.test", "Local", "Test")).rejects.toThrow("RESEND_API_KEY");
+    expect(mockSendMail).not.toHaveBeenCalled();
+  });
+
+  it("still requires the provider key in production", () => {
+    const config = { get: (key: string) => key === "NODE_ENV" ? "production" : undefined };
+    expect(() => new MailService(config as ConfigService, service["usuarioRepository"])).toThrow("RESEND_API_KEY");
+  });
+
   describe("sendMail", () => {
     it("should send email successfully", async () => {
-      mockSendMail.mockResolvedValue({ messageId: "test-id" });
+      mockSendMail.mockResolvedValue({ data: { id: "test-id" }, error: null });
 
       await service.sendMail(
         "user@test.com",
@@ -65,24 +71,30 @@ describe("MailService", () => {
 
       expect(mockSendMail).toHaveBeenCalledWith({
         from: "noreply@rapidosur.cl",
-        to: "user@test.com",
+        to: ["user@test.com"],
         subject: "Test Subject",
         html: "<p>Test HTML</p>",
       });
     });
 
+    it("propagates a provider rejection returned in the response", async () => {
+      const error = new Error("Rejected");
+      mockSendMail.mockResolvedValueOnce({ data: null, error });
+      await expect(service.sendMail("user@test.com", "Subject", "HTML")).rejects.toBe(error);
+    });
+
     it("should throw error if sendMail fails", async () => {
-      mockSendMail.mockRejectedValue(new Error("SMTP Error"));
+      mockSendMail.mockRejectedValue(new Error("Network error"));
 
       await expect(
         service.sendMail("user@test.com", "Subject", "HTML"),
-      ).rejects.toThrow("SMTP Error");
+      ).rejects.toThrow("Network error");
     });
   });
 
   describe("sendPreventiveAlerts", () => {
     it("should send preventive alerts email to manager", async () => {
-      mockSendMail.mockResolvedValue({ messageId: "test-id" });
+      mockSendMail.mockResolvedValue({ data: { id: "test-id" }, error: null });
 
       const alerts = [
         {
@@ -102,14 +114,14 @@ describe("MailService", () => {
       expect(mockSendMail).toHaveBeenCalled();
       const callArgs = mockSendMail.mock.calls[0][0];
 
-      expect(callArgs.to).toBe("jefe@rapidosur.cl");
+      expect(callArgs.to).toEqual(["jefe@rapidosur.cl"]);
       expect(callArgs.subject).toContain("Alerta");
       expect(callArgs.html).toContain("ABCD-12");
       expect(callArgs.html).toContain("Mercedes Sprinter");
       expect(callArgs.html).toContain("1000 km antes del mantenimiento");
     });
 
-    it("should throw error if manager email is not configured", async () => {
+    it("logs missing recipients without delivering to an unintended address", async () => {
       const originalGet = mockConfigService.get;
       mockConfigService.get = jest.fn((key: string) => {
         if (key === "MAINTENANCE_MANAGER_EMAIL") return undefined;
@@ -124,15 +136,19 @@ describe("MailService", () => {
         },
       ];
 
-      await expect(service.sendPreventiveAlerts(alerts)).rejects.toThrow(
-        /Manager email not configured/,
-      );
-
-      mockConfigService.get = originalGet;
+      const log = jest.spyOn(Logger.prototype, "error").mockImplementation(() => {});
+      try {
+        await service.sendPreventiveAlerts(alerts);
+        expect(mockSendMail).not.toHaveBeenCalled();
+        expect(log).toHaveBeenCalledWith(expect.stringContaining("MAINTENANCE_MANAGER_EMAIL"));
+      } finally {
+        log.mockRestore();
+        mockConfigService.get = originalGet;
+      }
     });
 
     it("should handle empty alerts array", async () => {
-      mockSendMail.mockResolvedValue({ messageId: "test-id" });
+      mockSendMail.mockResolvedValue({ data: { id: "test-id" }, error: null });
 
       await service.sendPreventiveAlerts([]);
 
@@ -142,7 +158,7 @@ describe("MailService", () => {
 
   describe("enviarAlertasPreventivas", () => {
     it("should send alerts using Alerta entities", async () => {
-      mockSendMail.mockResolvedValue({ messageId: "test-id" });
+      mockSendMail.mockResolvedValue({ data: { id: "test-id" }, error: null });
 
       const alertas = [
         {

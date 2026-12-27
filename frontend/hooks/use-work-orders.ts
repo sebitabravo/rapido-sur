@@ -103,21 +103,6 @@ export function useWorkOrders(options: UseWorkOrdersOptions = {}) {
     [loadWorkOrders],
   )
 
-  const deleteWorkOrder = useCallback(
-    async (id: number) => {
-      try {
-        await api.workOrders.delete(id)
-        toast.success("Orden de trabajo eliminada correctamente")
-        await loadWorkOrders()
-        return true
-      } catch {
-        toast.error("Error al eliminar la orden de trabajo")
-        return false
-      }
-    },
-    [loadWorkOrders],
-  )
-
   useEffect(() => {
     if (autoLoad) {
       loadWorkOrders()
@@ -133,6 +118,5 @@ export function useWorkOrders(options: UseWorkOrdersOptions = {}) {
     loadWorkOrders,
     createWorkOrder,
     updateWorkOrder,
-    deleteWorkOrder,
   }
 }
